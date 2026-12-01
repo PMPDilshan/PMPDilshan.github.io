@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Neighbour Lists and PCI Planning Raised Handover Success by 12% – Pathum Dilshan</title>
+<meta name="description" content="A practical LTE optimisation walkthrough: neighbour audits, PCI conflicts and handover parameters. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/handover-pci-optimisation.html">
+<meta property="og:type" content="article"><meta property="og:title" content="How Neighbour Lists and PCI Planning Raised Handover Success by 12%"><meta property="og:description" content="A practical LTE optimisation walkthrough: neighbour audits, PCI conflicts and handover parameters">
+<meta property="og:url" content="https://pmpdilshan.github.io/handover-pci-optimisation.html"><meta property="og:image" content="https://pmpdilshan.github.io/handover-pci-optimisation-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"How Neighbour Lists and PCI Planning Raised Handover Success by 12%","description":"A practical LTE optimisation walkthrough: neighbour audits, PCI conflicts and handover parameters","image":"https://pmpdilshan.github.io/handover-pci-optimisation-cover.png","datePublished":"2026-12-01","author":{"@type":"Person","@id":"https://pmpdilshan.github.io/#person","name":"Pathum Dilshan","url":"https://pmpdilshan.github.io/"},"mainEntityOfPage":"https://pmpdilshan.github.io/handover-pci-optimisation.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>How Neighbour Lists and PCI Planning Raised Handover Success by 12%</h1><p class="sub">A practical LTE optimisation walkthrough: neighbour audits, PCI conflicts and handover parameters</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="handover-pci-optimisation-cover.png" alt="How Neighbour Lists and PCI Planning Raised Handover Success by 12%"></figure>
+<p>Dropped calls in a moving car, a video that freezes as you walk out of a mall: very often, the radio signal was fine. The <strong>handover</strong> failed.</p>
+<p>As a network planning and optimisation engineer at Mobitel, I improved handover success by 12% in my optimisation areas through neighbour-list optimisation and PCI planning. Here's how I approach it, step by step.</p>
+<h2>Why handovers fail</h2>
+<p>A handover moves a phone's connection from one cell to another without breaking it. It fails for a few common reasons:</p>
+<ul>
+<li><strong>Missing neighbours:</strong> the target cell isn't in the source cell's neighbour list, so the phone can't be told to move there.</li>
+<li><strong>Wrong or stale neighbours:</strong> the list includes cells that no longer make sense, often after new sites, swaps or re-azimuths.</li>
+<li><strong>PCI conflicts:</strong> two nearby cells share a Physical Cell Identity, so the network can't tell which one the phone means.</li>
+<li><strong>Poorly tuned parameters:</strong> handovers happen too early, too late, or bounce back and forth.</li>
+</ul>
+<h2>Step 1: Audit neighbour relations with data</h2>
+<p>I start from statistics, not maps. Handover attempt and success counters per neighbour pair show:</p>
+<ul>
+<li>pairs with many attempts and a low success rate (problem relations),</li>
+<li>pairs that are never used (candidates for removal),</li>
+<li>strong cells that phones report but that aren't defined as neighbours (missing relations).</li>
+</ul>
+<p>Automatic Neighbour Relations (ANR) helps, but it doesn't replace review. ANR can add unhelpful relations and miss ones a planner would expect, especially near vendor or cluster borders.</p>
+<h2>Step 2: Find and fix PCI conflicts</h2>
+<p>LTE has 504 PCIs, so they must be reused. The rules that matter:</p>
+<ul>
+<li><strong>Collision:</strong> two neighbouring cells with the same PCI. They must never share one.</li>
+<li><strong>Confusion:</strong> a cell has two neighbours with the same PCI, so a handover can go to the wrong cell.</li>
+<li><strong>Mod 3 and mod 30 clashes:</strong> nearby cells whose PCIs share these remainders interfere with reference signals and uplink, which degrades measurements and handover decisions.</li>
+</ul>
+<p>I check every cell against its first- and second-tier neighbours and replan where needed. Areas that just had new sites or a vendor swap are the usual hotspots.</p>
+<h2>Step 3: Tune handover parameters, carefully</h2>
+<p>For LTE intra-frequency handover, the main controls are the A3 offset, hysteresis and time-to-trigger. The aim is to hand over at the right moment:</p>
+<ul>
+<li><strong>Too late:</strong> the phone drops before the handover completes. This is typical on highways and at fast-fading building edges.</li>
+<li><strong>Too early or too eager:</strong> ping-pong between two cells, wasting signalling and hurting throughput.</li>
+</ul>
+<p>I change one thing at a time, on a defined cluster, and compare against a baseline. Parameter changes affect every user in the area, so they deserve the same care as hardware changes.</p>
+<h2>Step 4: Validate before and after</h2>
+<p>Every change gets a pre/post comparison over the same days of the week, covering:</p>
+<ul>
+<li>handover success rate (intra-frequency, inter-frequency, inter-RAT),</li>
+<li>drop rate and accessibility,</li>
+<li>throughput and traffic, to confirm nothing else got worse.</li>
+</ul>
+<p>The same pre/post discipline applies when rolling out new LTE and VoLTE features.</p>
+<h2>The result</h2>
+<p>Done systematically, this work improved handover success by 12% in the areas I optimised. Alongside it, wider optimisation across 250+ sites helped reduce the call drop rate by 15% and increase downlink throughput by 20%.</p>
+<h2>What I'd tell a new RF engineer</h2>
+<ol>
+<li>Trust the counters first, then go to the map.</li>
+<li>Clean neighbours and PCIs before touching parameters.</li>
+<li>Change one thing at a time, and always measure before and after.</li>
+<li>Watch the borders: new sites, swapped clusters and coverage edges cause most problems.</li>
+</ol>
+<p>Handovers are invisible when they work, which is exactly the goal.</p>
+<hr><p><em>Pathum Dilshan is an Engineer – Network Planning &amp; Optimization at Mobitel, Sri Lanka, and an MSc Data Science &amp; AI student at the University of Moratuwa. He writes about telecom, data and AI. Connect on <a href="https://www.linkedin.com/in/pathum-dilshan/">LinkedIn</a> or visit <a href="https://pmpdilshan.github.io/">pmpdilshan.github.io</a>.</em></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>

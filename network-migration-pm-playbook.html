@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running a 500-Site Network Migration Like a Project, Not a Firefight – Pathum Dilshan</title>
+<meta name="description" content="A project management playbook from a Huawei-to-ZTE vendor swap on a live mobile network. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/network-migration-pm-playbook.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Running a 500-Site Network Migration Like a Project, Not a Firefight"><meta property="og:description" content="A project management playbook from a Huawei-to-ZTE vendor swap on a live mobile network">
+<meta property="og:url" content="https://pmpdilshan.github.io/network-migration-pm-playbook.html"><meta property="og:image" content="https://pmpdilshan.github.io/network-migration-pm-playbook-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Running a 500-Site Network Migration Like a Project, Not a Firefight","description":"A project management playbook from a Huawei-to-ZTE vendor swap on a live mobile network","image":"https://pmpdilshan.github.io/network-migration-pm-playbook-cover.png","datePublished":"2026-11-29","author":{"@type":"Person","@id":"https://pmpdilshan.github.io/#person","name":"Pathum Dilshan","url":"https://pmpdilshan.github.io/"},"mainEntityOfPage":"https://pmpdilshan.github.io/network-migration-pm-playbook.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>Running a 500-Site Network Migration Like a Project, Not a Firefight</h1><p class="sub">A project management playbook from a Huawei-to-ZTE vendor swap on a live mobile network</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="network-migration-pm-playbook-cover.png" alt="Running a 500-Site Network Migration Like a Project, Not a Firefight"></figure>
+<p>I've written before about the <a href="https://pmpdilshan.github.io/vendor-swap-lessons.html">technical lessons</a> from swapping more than 500 live cell sites from Huawei to ZTE in the Gampaha area. This post covers the other half: how you <strong>run</strong> a project like that.</p>
+<p>Engineering talent rarely sinks a migration. Coordination failures do: a field team at the wrong site, a vendor working from an old plan, nobody sure whether tonight's cluster is a go. The project went ahead with minimum service downtime, and most of that came from disciplined project habits.</p>
+<h2>1. Define "done" before you define the plan</h2>
+<p>Every site needs clear acceptance criteria before work starts:</p>
+<ul>
+<li>Which KPIs are compared (drop rate, accessibility, handover success, throughput, traffic)?</li>
+<li>Against which baseline, and over how many days?</li>
+<li>What counts as "within tolerance", and who signs off?</li>
+</ul>
+<p>Without this, "done" turns into an argument. With it, every site has a clear exit.</p>
+<h2>2. Break the scope into repeatable units</h2>
+<p>Five hundred sites is not one project. It's a series of small, identical projects. Grouping sites into geographic clusters gave us:</p>
+<ul>
+<li>a repeatable rhythm of prepare, swap, verify and close,</li>
+<li>fewer boundaries between old and new vendor equipment,</li>
+<li>a fresh lessons-learned loop after every cluster.</li>
+</ul>
+<p>The first clusters are slow. That's fine, because each one should make the next faster.</p>
+<h2>3. Make ownership explicit</h2>
+<p>A migration runs across at least five groups: field teams, two vendors, project management, planning and optimisation, and operations. For every activity, one name should answer "who owns this?". A simple RACI (responsible, accountable, consulted, informed) table settles most disputes before they start.</p>
+<h2>4. Use go/no-go gates, not hope</h2>
+<p>Before each cluster cutover, run a short checklist:</p>
+<ul>
+<li>Site data, parameters and neighbour plans ready and reviewed</li>
+<li>Field teams and vendor engineers confirmed for the window</li>
+<li>Rollback plan agreed</li>
+<li>Monitoring in place for the first 72 hours</li>
+</ul>
+<p>If any item is red, the cluster waits. Delaying one night costs far less than a degraded network for a week.</p>
+<h2>5. Run a risk log you actually read</h2>
+<p>The risks that hurt are usually known in advance: border areas between vendors, high-traffic sites, special events, weather during field work. Write them down, give each an owner and a mitigation, and review the log in every coordination meeting. A risk log nobody opens is just paperwork.</p>
+<h2>6. Communicate on a fixed rhythm</h2>
+<p>The most valuable messages were also the simplest:</p>
+<ul>
+<li><strong>Before the window:</strong> what's changing tonight, where, and who to call.</li>
+<li><strong>After the window:</strong> what went live, what's being watched, and any open issues.</li>
+<li><strong>Weekly:</strong> progress against plan, KPI trends, top risks and decisions needed.</li>
+</ul>
+<p>Stakeholders stop chasing you for updates when the updates arrive on time.</p>
+<h2>7. Automate the status, not just the network</h2>
+<p>Tracking hundreds of sites by hand doesn't scale. Automated KPI reporting (I built Python and Apache Airflow pipelines that process more than 10 million KPI records a day) meant cluster health was visible every morning without anyone compiling spreadsheets. When the data comes for free, meetings can focus on decisions.</p>
+<h2>The takeaway</h2>
+<p>Big infrastructure projects succeed for the same reasons small ones do: clear criteria, clear owners, clear gates and clear communication. Technical skill gets a site swapped. Project discipline gets 500 of them swapped without customers noticing.</p>
+<p>I later formalised these habits with a project management certificate, but the swap taught them first.</p>
+<hr><p><em>Pathum Dilshan is an Engineer – Network Planning &amp; Optimization at Mobitel, Sri Lanka, and an MSc Data Science &amp; AI student at the University of Moratuwa. He writes about telecom, data and AI. Connect on <a href="https://www.linkedin.com/in/pathum-dilshan/">LinkedIn</a> or visit <a href="https://pmpdilshan.github.io/">pmpdilshan.github.io</a>.</em></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>
