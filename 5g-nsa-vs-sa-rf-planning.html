@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5G NSA vs SA: What Actually Changes for an RF Planner – Pathum Dilshan</title>
+<meta name="description" content="Anchors, coverage, capacity and KPIs: a practical view from a mobile network planning engineer. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/5g-nsa-vs-sa-rf-planning.html">
+<meta property="og:type" content="article"><meta property="og:title" content="5G NSA vs SA: What Actually Changes for an RF Planner"><meta property="og:description" content="Anchors, coverage, capacity and KPIs: a practical view from a mobile network planning engineer">
+<meta property="og:url" content="https://pmpdilshan.github.io/5g-nsa-vs-sa-rf-planning.html"><meta property="og:image" content="https://pmpdilshan.github.io/5g-nsa-vs-sa-rf-planning-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "5G NSA vs SA: What Actually Changes for an RF Planner", "description": "Anchors, coverage, capacity and KPIs: a practical view from a mobile network planning engineer", "image": "https://pmpdilshan.github.io/5g-nsa-vs-sa-rf-planning-cover.png", "datePublished": "2026-12-09", "author": {"@type": "Person", "@id": "https://pmpdilshan.github.io/#person", "name": "Pathum Dilshan", "url": "https://pmpdilshan.github.io/"}, "mainEntityOfPage": "https://pmpdilshan.github.io/5g-nsa-vs-sa-rf-planning.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:20px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}
+</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>5G NSA vs SA: What Actually Changes for an RF Planner</h1><p class="sub">Anchors, coverage, capacity and KPIs: a practical view from a mobile network planning engineer</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="5g-nsa-vs-sa-rf-planning-cover.png" alt="5G NSA vs SA: What Actually Changes for an RF Planner"></figure>
+<p>Most 5G conversations start with the core network: Non-Standalone (NSA) uses the 4G core, Standalone (SA) uses a new 5G core. That's true, but for the people who plan the radio network, the more useful question is: <strong>what changes in my day-to-day planning work?</strong></p>
+<p>I'm an Engineer – Network Planning &amp; Optimization at Mobitel, Sri Lanka, working across 2G, 3G, 4G and 5G. Here's how I think about NSA and SA from the radio side.</p>
+<h2>A one-minute refresher</h2>
+<ul>
+<li><strong>NSA (Option 3x):</strong> the phone connects to LTE first. LTE is the <strong>anchor</strong>: it carries signalling and decides when to add a 5G NR leg (EN-DC, dual connectivity). 5G mostly adds data throughput.</li>
+<li><strong>SA (Option 2):</strong> the phone attaches directly to 5G NR and a 5G core. NR carries signalling and user data on its own.</li>
+</ul>
+<p>So in NSA, 5G is a <strong>booster</strong> on top of LTE. In SA, 5G is <strong>the network</strong>.</p>
+<h2>1. Coverage planning: from "hotspots" to "continuous"</h2>
+<p>In NSA, a user without NR coverage simply stays on LTE. That makes it acceptable to roll 5G out in <strong>capacity hotspots</strong> (city centres, campuses, malls) and let LTE fill the gaps.</p>
+<p>In SA, an NR coverage hole is a real coverage hole for SA users (they fall back to LTE, with all the mobility events that brings). Planning shifts towards:</p>
+<ul>
+<li><strong>Continuous NR coverage</strong> in the target area, not islands</li>
+<li>More attention to the <strong>uplink link budget</strong>, because uplink usually limits cell edge on mid-band TDD</li>
+<li>Using a <strong>low-band NR layer</strong> (or DSS) for coverage, with mid-band (for example n78) for capacity</li>
+</ul>
+<h2>2. The LTE anchor still matters in NSA</h2>
+<p>In NSA, a bad LTE anchor means bad 5G, even if the NR radio is excellent. In practice I check:</p>
+<ul>
+<li><strong>Anchor band selection:</strong> which LTE layers are allowed to add NR legs</li>
+<li><strong>B1 threshold for NR addition:</strong> too low and users get a weak NR leg that drops; too high and 5G is under-used</li>
+<li><strong>Neighbour relations between LTE and NR:</strong> missing X2 or neighbour definitions mean NR is never added</li>
+<li><strong>LTE mobility:</strong> frequent LTE handovers also tear down and re-add the NR leg</li>
+</ul>
+<p>A lot of "5G problems" in NSA are LTE optimisation problems in disguise.</p>
+<h2>3. Capacity planning: count both layers</h2>
+<p>With NSA, traffic splits between LTE and NR. Capacity planning has to consider:</p>
+<ul>
+<li>How much traffic moves to NR (depends on device penetration and the B1 threshold)</li>
+<li>That <strong>LTE still carries all control signalling</strong> and the NR-incapable devices</li>
+<li><strong>TDD frame alignment</strong> for mid-band NR, so neighbouring operators' cells don't interfere</li>
+</ul>
+<p>With SA, NR carries everything, so dimensioning looks more like a full standalone network: control channels, paging, and the uplink become first-class concerns.</p>
+<h2>4. KPIs: different things to watch</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>NSA</th>
+<th>SA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accessibility</td>
+<td>LTE attach + <strong>SgNB addition success</strong></td>
+<td>NR registration and PDU session setup</td>
+</tr>
+<tr>
+<td>Retainability</td>
+<td><strong>SgNB release / abnormal release rate</strong></td>
+<td>NR drop rate</td>
+</tr>
+<tr>
+<td>Mobility</td>
+<td>LTE handover + NR leg change</td>
+<td>NR-NR handover, NR-LTE fallback</td>
+</tr>
+<tr>
+<td>Experience</td>
+<td>NR DL throughput, time on NR</td>
+<td>Throughput, latency, slice performance</td>
+</tr>
+</tbody>
+</table>
+<p>If you only watch DL throughput in NSA, you'll miss users who never get an NR leg at all.</p>
+<h2>5. What SA unlocks</h2>
+<p>SA is where the newer 5G capabilities live: <strong>network slicing</strong>, <strong>lower latency</strong>, better uplink options, and easier support for private and enterprise networks. That's why many operators plan NSA for a fast launch and SA for enterprise and advanced use cases.</p>
+<h2>A practical takeaway</h2>
+<p>If you plan or optimise radio networks:</p>
+<ol>
+<li>In <strong>NSA</strong>, optimise the <strong>LTE anchor and NR addition</strong> first. That's where most of the user experience is decided.</li>
+<li>In <strong>SA</strong>, plan for <strong>continuous NR coverage</strong> and treat the <strong>uplink</strong> as the cell-edge limit.</li>
+<li>In both, add NR-specific KPIs to your daily monitoring early, before customers find the problems for you.</li>
+</ol>
+<p>5G doesn't replace RF fundamentals. It makes them matter more.</p>
+<hr><p><em>Pathum Dilshan is an Engineer – Network Planning &amp; Optimization at Mobitel, Sri Lanka, and an MSc Data Science &amp; AI student at the University of Moratuwa. He writes about telecom, data and AI. Connect on <a href="https://www.linkedin.com/in/pathum-dilshan/">LinkedIn</a> or visit <a href="https://pmpdilshan.github.io/">pmpdilshan.github.io</a>.</em></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>
