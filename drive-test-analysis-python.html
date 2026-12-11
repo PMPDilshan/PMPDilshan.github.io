@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Drive-Test Logs to Answers: Automating the Boring Part with Python – Pathum Dilshan</title>
+<meta name="description" content="A practical workflow for turning RF drive-test exports into maps, KPIs and root causes. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/drive-test-analysis-python.html">
+<meta property="og:type" content="article"><meta property="og:title" content="From Drive-Test Logs to Answers: Automating the Boring Part with Python"><meta property="og:description" content="A practical workflow for turning RF drive-test exports into maps, KPIs and root causes">
+<meta property="og:url" content="https://pmpdilshan.github.io/drive-test-analysis-python.html"><meta property="og:image" content="https://pmpdilshan.github.io/drive-test-analysis-python-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "From Drive-Test Logs to Answers: Automating the Boring Part with Python", "description": "A practical workflow for turning RF drive-test exports into maps, KPIs and root causes", "image": "https://pmpdilshan.github.io/drive-test-analysis-python-cover.png", "datePublished": "2026-12-11", "author": {"@type": "Person", "@id": "https://pmpdilshan.github.io/#person", "name": "Pathum Dilshan", "url": "https://pmpdilshan.github.io/"}, "mainEntityOfPage": "https://pmpdilshan.github.io/drive-test-analysis-python.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:20px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}
+pre{background:rgba(127,127,127,.1);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>From Drive-Test Logs to Answers: Automating the Boring Part with Python</h1><p class="sub">A practical workflow for turning RF drive-test exports into maps, KPIs and root causes</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="drive-test-analysis-python-cover.png" alt="From Drive-Test Logs to Answers: Automating the Boring Part with Python"></figure>
+<p>A drive test produces a lot of data: thousands of samples per hour, each with location, serving cell, signal level, quality, throughput and events. Tools like Nemo Analyzer are excellent for looking at one drive in detail. The slow part is everything around it: <strong>cleaning exports, comparing before and after, and writing the same summary every time.</strong></p>
+<p>As a network planning and optimisation engineer at Mobitel, I use Python to automate that repetitive part. Here's the workflow, step by step.</p>
+<h2>Step 1: Export once, in a consistent format</h2>
+<p>Export each drive to CSV with the same column set every time: timestamp, latitude, longitude, technology, serving cell ID / PCI, RSRP, RSRQ, SINR, DL/UL throughput, and events (call drops, handover failures, RRC failures).</p>
+<p>A fixed export template is what makes everything downstream repeatable.</p>
+<h2>Step 2: Load and clean with pandas</h2>
+<pre><code class="language-python">import pandas as pd
+
+df = pd.read_csv(&quot;drive_2026_12_10.csv&quot;, parse_dates=[&quot;time&quot;])
+df = df.dropna(subset=[&quot;lat&quot;, &quot;lon&quot;])                  # no GPS, no map
+df = df[(df.rsrp_dbm &gt; -140) &amp; (df.rsrp_dbm &lt; -40)]    # drop impossible values
+df[&quot;route_km&quot;] = df.distance_m.cumsum() / 1000
+</code></pre>
+<p>Typical clean-up: remove samples without GPS, drop out-of-range values, and align timestamps if UE and scanner logs come from different devices.</p>
+<h2>Step 3: Bin the route</h2>
+<p>Raw samples over-weight places where the car was slow or stopped. Group samples into <strong>50 m bins</strong> (or a grid) and take the median per bin. Now a traffic jam doesn't look like a coverage problem.</p>
+<h2>Step 4: Classify each bin</h2>
+<p>Simple, explainable rules beat a black box here:</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Likely issue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low RSRP</td>
+<td>Coverage hole</td>
+</tr>
+<tr>
+<td>Good RSRP, low SINR</td>
+<td>Interference or overshooting</td>
+</tr>
+<tr>
+<td>Many strong cells within a few dB</td>
+<td>Pilot pollution / no dominant server</td>
+</tr>
+<tr>
+<td>Serving cell far away</td>
+<td>Overshooting</td>
+</tr>
+<tr>
+<td>Handover failure events</td>
+<td>Missing neighbour, PCI conflict or parameters</td>
+</tr>
+</tbody>
+</table>
+<p>Each rule produces a label and a confidence, so the engineer sees <em>why</em> a bin was flagged.</p>
+<h2>Step 5: Map it</h2>
+<p>A quick map with folium or kepler.gl, coloured by RSRP, SINR or issue label, is often the fastest way to explain a problem to a manager or a field team.</p>
+<h2>Step 6: Compare before and after</h2>
+<p>For every optimisation change (tilt, power, neighbour list, PCI), the same route is driven again. The script joins both drives by bin and produces:</p>
+<ul>
+<li>Median and 10th-percentile RSRP / SINR, before vs after</li>
+<li>Throughput distribution, before vs after</li>
+<li>Count of drops and handover failures per 100 km</li>
+</ul>
+<p>This turns "it looks better" into numbers that can go into a change report.</p>
+<h2>Step 7: Generate the report automatically</h2>
+<p>The final step writes a short HTML or PDF summary: maps, KPI tables and the top 10 problem bins with suggested actions. What used to take an afternoon becomes a few minutes plus engineering review.</p>
+<h2>What automation does not replace</h2>
+<p>The script finds <strong>where</strong> and <strong>what</strong>. The engineer still decides <strong>why</strong> and <strong>what to change</strong>, using site knowledge, planned works and counter data from the OSS. Drive tests also show only one route at one time, so I always cross-check with network counters before acting.</p>
+<h2>Takeaway</h2>
+<p>If you analyse drive tests regularly:</p>
+<ol>
+<li>Fix your export template</li>
+<li>Bin before you analyse</li>
+<li>Use transparent rules for issue labels</li>
+<li>Automate the before/after comparison and the report</li>
+</ol>
+<p>The time you save goes back into the part that actually needs an engineer: deciding the fix.</p>
+<hr><p><em>Pathum Dilshan is an Engineer – Network Planning &amp; Optimization at Mobitel, Sri Lanka, and an MSc Data Science &amp; AI student at the University of Moratuwa. He writes about telecom, data and AI. Connect on <a href="https://www.linkedin.com/in/pathum-dilshan/">LinkedIn</a> or visit <a href="https://pmpdilshan.github.io/">pmpdilshan.github.io</a>.</em></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>
