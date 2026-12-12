@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I Built Three Reinforcement Learning Agents. The \&quot;Improved\&quot; Ones Lost. – Pathum Dilshan</title>
+<meta name="description" content="What five random seeds taught me about variance, baselines, and why a higher average return can still mean a worse algorithm. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://medium.com/@pmpdilshan/i-built-three-reinforcement-learning-agents-the-improved-ones-lost-9be147431c34">
+<meta property="og:type" content="article"><meta property="og:title" content="I Built Three Reinforcement Learning Agents. The \&quot;Improved\&quot; Ones Lost."><meta property="og:description" content="What five random seeds taught me about variance, baselines, and why a higher average return can still mean a worse algorithm">
+<meta property="og:url" content="https://pmpdilshan.github.io/reinforcement-learning-three-agents.html"><meta property="og:image" content="https://pmpdilshan.github.io/reinforcement-learning-three-agents-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "I Built Three Reinforcement Learning Agents. The \\\"Improved\\\" Ones Lost.", "description": "What five random seeds taught me about variance, baselines, and why a higher average return can still mean a worse algorithm", "image": "https://pmpdilshan.github.io/reinforcement-learning-three-agents-cover.png", "datePublished": "2026-07-24", "author": {"@type": "Person", "@id": "https://pmpdilshan.github.io/#person", "name": "Pathum Dilshan", "url": "https://pmpdilshan.github.io/"}, "mainEntityOfPage": "https://pmpdilshan.github.io/reinforcement-learning-three-agents.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:20px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}
+pre{background:rgba(127,127,127,.1);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>I Built Three Reinforcement Learning Agents. The \&quot;Improved\&quot; Ones Lost.</h1><p class="sub">What five random seeds taught me about variance, baselines, and why a higher average return can still mean a worse algorithm</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a> · Originally published on <a href="https://medium.com/@pmpdilshan/i-built-three-reinforcement-learning-agents-the-improved-ones-lost-9be147431c34">Medium</a></p>
+<figure><img src="reinforcement-learning-three-agents-cover.png" alt="I Built Three Reinforcement Learning Agents. The \&quot;Improved\&quot; Ones Lost."></figure>
+<p><img alt="Smoothed learning curves for REINFORCE, REINFORCE with baseline and A3C" src="https://miro.medium.com/v2/resize:fit:1400/1*Di98ffe6Zk2ZiYddd-XcgA.png" /></p>
+<p>Most reinforcement learning tutorials present algorithms in a clean progression: REINFORCE, then REINFORCE with a baseline, then actor-critic methods like A3C. Each is framed as strictly better than the last, backed by a proof that the baseline doesn't bias the gradient and only reduces its variance.</p>
+<p>For my Advanced AI module at the University of Moratuwa, I built and trained all three on the same task, with the same network, the same learning rate and the same five random seeds. The theoretically "improved" versions lost to the simple one.</p>
+<p>This is what I built, what happened, and why the result says more about experimental design than about any of the three algorithms.</p>
+<h2>The task</h2>
+<p>The environment is <strong>InvertedPendulum-v4</strong>, a continuous-control task from Gymnasium built on MuJoCo. A cart on a track has to balance a pole by applying continuous force left or right. The agent gets +1 reward per timestep the pole stays upright, capped at 1000 steps.</p>
+<p>Three algorithms, identical setup:</p>
+<ul>
+<li><strong>REINFORCE</strong> — Monte Carlo policy gradient with no variance correction</li>
+<li><strong>REINFORCE with a learned baseline</strong> — a critic head predicts expected return; the policy update uses the advantage instead of the raw return</li>
+<li><strong>A3C</strong> — four parallel worker processes, each with its own environment, pushing gradients into one shared network with no locking</li>
+</ul>
+<p>Each algorithm trained for 5000 episodes on five seeds (1, 2, 3, 5, 8): fifteen full training runs.</p>
+<h2>REINFORCE: high variance, high ceiling</h2>
+<p><img alt="REINFORCE learning curve" src="https://miro.medium.com/v2/resize:fit:1400/1*3Ektdkdp9BLv6MrkNx0nTg.png" /></p>
+<p>REINFORCE runs an episode, computes the discounted return at every step and updates the policy using that return directly. Across five seeds the results diverged sharply:</p>
+<ul>
+<li>Best seed: <strong>795.34</strong> mean return over the last 100 episodes</li>
+<li>Worst seed: <strong>203.16</strong></li>
+<li>Standard deviation across seeds: <strong>280.44</strong></li>
+</ul>
+<p>Same code, same hyperparameters; only the seed changed. One seed also took about 30 minutes to train against 8–15 for the others. A policy that balances well produces longer episodes, which take longer to simulate and backpropagate through, so training time turned out to be a downstream signal of policy quality.</p>
+<h2>Adding a baseline: lower variance, lower ceiling</h2>
+<p><img alt="REINFORCE with baseline learning curve" src="https://miro.medium.com/v2/resize:fit:1400/1*n2pqSM0FUVs1Muio_ocO7w.png" /></p>
+<p>The standard fix is a learned baseline: subtract what the model expected to get from that state, leaving the <strong>advantage</strong>. I added a critic head trained with mean squared error against the actual return. A state-dependent baseline is provably unbiased; it should only reduce gradient variance.</p>
+<ul>
+<li>Mean return, last 100 episodes: <strong>25.73</strong></li>
+<li>Standard deviation across seeds: <strong>1.2</strong></li>
+</ul>
+<p>Variance dropped from 280 to 1.2, exactly as theory predicts. But the mean dropped from 554.65 to 25.73.</p>
+<p>The critic shares the policy's tiny learning rate and most of its layers. Early on its value estimates are poor, so the advantage is still noisy, just differently noisy. That appears to damp the larger, riskier updates that let REINFORCE find a good solution on its better seeds. <strong>Reducing variance is not the same as improving performance.</strong></p>
+<h2>Building A3C</h2>
+<p><img alt="A3C learning curve" src="https://miro.medium.com/v2/resize:fit:1400/1*U9u6KEQtIPLEgTKOIAWciQ.png" /></p>
+<p>A3C needed real engineering:</p>
+<ul>
+<li>Four worker processes, each running InvertedPendulum-v4 independently</li>
+<li>One shared network with a shared Adam optimiser whose moment buffers live in shared memory</li>
+<li>20-step rollouts per update, with an entropy bonus to keep exploration active</li>
+<li>No locking (Hogwild-style updates)</li>
+</ul>
+<p>One detail broke on a platform switch: I developed with Python's <code>fork</code> start method on Linux, and Windows only supports <code>spawn</code>. A one-line fix, and a reminder that multiprocessing code is less portable than it looks.</p>
+<ul>
+<li>Mean return, last 100 episodes: <strong>35.7</strong></li>
+<li>Standard deviation across seeds: <strong>5.21</strong></li>
+</ul>
+<p>A3C finished all five seeds in under seven minutes combined, against well over an hour for REINFORCE. But part of that speed came from never escaping the low-return range: its episodes stayed short. Fast training here was a symptom, not a win.</p>
+<h2>What the numbers actually say</h2>
+<p><img alt="Per-seed learning curves" src="https://miro.medium.com/v2/resize:fit:1400/1*FWWCHTmCRrdzriWsHJRsEw.png" /></p>
+<p><img alt="Raw curves with standard deviation bands" src="https://miro.medium.com/v2/resize:fit:1400/1*o9A3oFvSIVk2E3jSZ-8DsQ.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Mean return (last 100 ep)</th>
+<th>Std across seeds</th>
+<th>Best seed</th>
+<th>Worst seed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REINFORCE</td>
+<td>554.65</td>
+<td>280.44</td>
+<td>795.34</td>
+<td>203.16</td>
+</tr>
+<tr>
+<td>REINFORCE + baseline</td>
+<td>25.73</td>
+<td>1.2</td>
+<td>27.2</td>
+<td>24.38</td>
+</tr>
+<tr>
+<td>A3C</td>
+<td>35.7</td>
+<td>5.21</td>
+<td>41.93</td>
+<td>28.55</td>
+</tr>
+</tbody>
+</table>
+<p>Report only the mean and REINFORCE wins. Report only the standard deviation and it loses. Either view alone lets you reach whatever conclusion you wanted going in.</p>
+<p>The honest read: REINFORCE's mean is carried by one or two seeds that found a working policy. The baseline and A3C methods reduce variance as designed, but with hyperparameters not tuned per method, that stability cost them the ceiling.</p>
+<h2>What I learned</h2>
+<ul>
+<li><strong>Seed count changes conclusions, not just confidence intervals.</strong> A sixth seed could plausibly flip which algorithm looks best on the mean.</li>
+<li><strong>A shared actor/critic learning rate is a design decision, not a neutral default.</strong> It is the most likely reason both extensions plateaued.</li>
+<li><strong>Cross-platform multiprocessing bugs appear when you least want them.</strong></li>
+<li><strong>Training speed can be a symptom.</strong> Short episodes meant A3C never left the low-return regime.</li>
+</ul>
+<h2>What this means</h2>
+<p>None of this says baselines or actor-critic methods are worse than REINFORCE in general. It says that comparing algorithms on a handful of seeds, with hyperparameters shared rather than tuned per method, gives a fragile comparison. The next experiment is an independently tuned, faster critic learning rate, to see whether the variance reduction can be kept without giving up the returns REINFORCE occasionally reaches.</p>
+<h2>Technical details</h2>
+<ul>
+<li><strong>Environment:</strong> InvertedPendulum-v4 (MuJoCo via Gymnasium)</li>
+<li><strong>Runs:</strong> seeds 1, 2, 3, 5, 8; 5000 episodes per seed per algorithm; 15 runs</li>
+<li><strong>Network:</strong> shared 16–32 unit MLP trunk (Tanh), identical across methods</li>
+<li><strong>Optimiser:</strong> Adam/AdamW, learning rate 1e-4, γ = 0.99</li>
+<li><strong>A3C:</strong> 4 workers, 20-step rollouts, entropy coef 1e-3, value loss coef 0.5, grad-norm clip 40</li>
+<li><strong>Stack:</strong> Python, PyTorch, Gymnasium, torch.multiprocessing with a shared-memory Adam optimiser</li>
+</ul>
+<p><strong>References:</strong> Williams (1992), <em>Machine Learning</em> 8:229–256; Mnih et al. (2016), <em>Asynchronous Methods for Deep Reinforcement Learning</em>, ICML; Sutton &amp; Barto (2018), <em>Reinforcement Learning: An Introduction</em>, 2nd ed.</p>
+<hr><p><strong>Pathum Dilshan</strong> is a Network Planning &amp; Optimization Engineer at Mobitel and an MSc student in Data Science &amp; AI at the University of Moratuwa. This project was part of the module CS5801 Advanced Artificial Intelligence. <a href="https://pmpdilshan.github.io/">More writing →</a></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>

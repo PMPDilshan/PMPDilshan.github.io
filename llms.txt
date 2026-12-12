@@ -31,6 +31,7 @@ Not to be confused with Pathum Dilshan, the Sri Lankan cricketer.
 - P.M. Pathum Dilshan. "RFID Attendance System with Body Temperature GSM Module." 3rd CINEC International Research Symposium (CIRS 2022), 10 Nov 2022 (oral).
 
 ## Writing
+- [I Built Three Reinforcement Learning Agents. The “Improved” Ones Lost.](https://medium.com/@pmpdilshan/i-built-three-reinforcement-learning-agents-the-improved-ones-lost-9be147431c34): MSc project comparing REINFORCE, REINFORCE with baseline and A3C on InvertedPendulum across five seeds (copy: https://pmpdilshan.github.io/reinforcement-learning-three-agents.html)
 - [From Drive-Test Logs to Answers: Automating the Boring Part with Python](https://pmpdilshan.github.io/drive-test-analysis-python.html): Python workflow for drive-test log cleaning, route binning, issue rules, maps and before/after reports
 - [5G NSA vs SA: What Actually Changes for an RF Planner](https://pmpdilshan.github.io/5g-nsa-vs-sa-rf-planning.html): LTE anchor, NR addition, coverage, capacity and KPI differences between 5G NSA and SA for RF planners
 - [I Built a Medical AI Model That Knows When to Say “I’m Not Sure”](https://medium.com/@pmpdilshan/i-built-a-medical-ai-model-that-knows-when-to-say-im-not-sure-7462a336b8ce): MSc project on MC Dropout, deep ensembles, calibration and prediction rejection for diabetic retinopathy (copy: https://pmpdilshan.github.io/medical-ai-uncertainty.html)
