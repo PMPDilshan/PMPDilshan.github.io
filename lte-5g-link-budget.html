@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTE and 5G Link Budgets, Explained with Real Numbers – Pathum Dilshan</title>
+<meta name="description" content="A step-by-step worked example: from transmit power to maximum path loss and cell range. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/lte-5g-link-budget.html">
+<meta property="og:type" content="article"><meta property="og:title" content="LTE and 5G Link Budgets, Explained with Real Numbers"><meta property="og:description" content="A step-by-step worked example: from transmit power to maximum path loss and cell range">
+<meta property="og:url" content="https://pmpdilshan.github.io/lte-5g-link-budget.html"><meta property="og:image" content="https://pmpdilshan.github.io/lte-5g-link-budget-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "LTE and 5G Link Budgets, Explained with Real Numbers", "description": "A step-by-step worked example: from transmit power to maximum path loss and cell range", "image": "https://pmpdilshan.github.io/lte-5g-link-budget-cover.png", "datePublished": "2026-12-15", "author": {"@type": "Person", "@id": "https://pmpdilshan.github.io/#person", "name": "Pathum Dilshan", "url": "https://pmpdilshan.github.io/"}, "mainEntityOfPage": "https://pmpdilshan.github.io/lte-5g-link-budget.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:20px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}
+pre{background:rgba(127,127,127,.1);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>LTE and 5G Link Budgets, Explained with Real Numbers</h1><p class="sub">A step-by-step worked example: from transmit power to maximum path loss and cell range</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="lte-5g-link-budget-cover.png" alt="LTE and 5G Link Budgets, Explained with Real Numbers"></figure>
+<p>"How far does this cell reach?" is one of the first questions in radio network planning, and the honest answer is: <strong>it depends on the link budget.</strong> A link budget adds up every gain and loss between the transmitter and the receiver to find the <strong>maximum allowed path loss (MAPL)</strong>. A propagation model then turns that into a distance.</p>
+<p>Here's a worked example with illustrative numbers, the way I'd walk a new engineer through it.</p>
+<h2>The idea in one line</h2>
+<p><strong>MAPL = Transmit power + gains − losses − margins − receiver sensitivity</strong></p>
+<p>Everything is in dB or dBm, so it's just addition and subtraction.</p>
+<h2>Worked example: LTE 1800 MHz uplink</h2>
+<p>The <strong>uplink</strong> usually limits cell edge, because a phone transmits far less power than a base station. So we start there. All values below are typical, illustrative figures.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UE transmit power</td>
+<td>+23 dBm</td>
+</tr>
+<tr>
+<td>UE antenna gain</td>
+<td>0 dBi</td>
+</tr>
+<tr>
+<td>Body loss</td>
+<td>−3 dB</td>
+</tr>
+<tr>
+<td><strong>EIRP</strong></td>
+<td><strong>+20 dBm</strong></td>
+</tr>
+<tr>
+<td>eNodeB antenna gain</td>
+<td>+18 dBi</td>
+</tr>
+<tr>
+<td>Feeder / jumper loss</td>
+<td>−0.5 dB</td>
+</tr>
+<tr>
+<td>eNodeB receiver sensitivity (for the target cell-edge rate)</td>
+<td>−120 dBm</td>
+</tr>
+<tr>
+<td>Interference margin</td>
+<td>−2 dB</td>
+</tr>
+<tr>
+<td>Shadow fading margin (for ~90% area coverage)</td>
+<td>−8 dB</td>
+</tr>
+<tr>
+<td>Building penetration loss (indoor target)</td>
+<td>−15 dB</td>
+</tr>
+</tbody>
+</table>
+<p><strong>MAPL = 20 + 18 − 0.5 − 2 − 8 − 15 − (−120) = 132.5 dB</strong></p>
+<h2>From path loss to distance</h2>
+<p>Plug MAPL into a propagation model for the environment (for example COST-231 Hata for macro cells, with the right correction for urban or suburban areas, antenna heights and frequency). With typical urban settings, 132.5 dB gives a cell range of <strong>roughly 1 km</strong> for indoor coverage.</p>
+<p>Change one assumption and the answer moves a lot:</p>
+<ul>
+<li>Target <strong>outdoor</strong> users only (remove 15 dB penetration loss) → range grows to several kilometres</li>
+<li>Use a <strong>lower band</strong> (e.g. 900 MHz) → lower path loss for the same distance, so a larger cell</li>
+<li>Ask for <strong>higher cell-edge throughput</strong> → worse receiver sensitivity → smaller cell</li>
+</ul>
+<p>That's why link budgets are always tied to a <strong>service target</strong>: what rate, indoors or outdoors, at what probability.</p>
+<h2>What changes for 5G NR mid-band (e.g. 3.5 GHz)</h2>
+<ul>
+<li><strong>Higher frequency</strong> → more path loss and more building penetration loss</li>
+<li><strong>Massive MIMO beamforming</strong> adds significant antenna gain, which recovers much of that loss</li>
+<li><strong>TDD</strong> means the uplink only gets a share of the time, so uplink capacity at cell edge needs extra care</li>
+<li>In <strong>NSA</strong>, LTE can cover the edge while NR serves closer users; in <strong>SA</strong>, the NR uplink budget directly limits coverage</li>
+</ul>
+<p>A common planning result: mid-band NR on existing LTE sites gives good coverage outdoors and near the site, with indoor edge coverage depending on beamforming gain and the uplink.</p>
+<h2>Don't forget the downlink and capacity</h2>
+<p>The downlink budget usually has more headroom, but you still check it. And a link budget only says where a link <strong>can</strong> work, not how many users it can serve. Capacity planning (traffic per user, busy-hour load, PRB usage) decides how many sites you really need.</p>
+<h2>Takeaway</h2>
+<ol>
+<li>Start with the <strong>uplink</strong>; it's usually the limit</li>
+<li>Be explicit about <strong>service targets and margins</strong>; they move the result most</li>
+<li>Use a propagation model <strong>calibrated with drive-test data</strong> for your area</li>
+<li>Validate with <strong>coverage and capacity</strong> together</li>
+</ol>
+<p>A link budget is a simple spreadsheet, but it holds every assumption behind your network design. Make those assumptions visible.</p>
+<hr><p><em>Pathum Dilshan is an Engineer – Network Planning &amp; Optimization at Mobitel, Sri Lanka, and an MSc Data Science &amp; AI student at the University of Moratuwa. He writes about telecom, data and AI. Connect on <a href="https://www.linkedin.com/in/pathum-dilshan/">LinkedIn</a> or visit <a href="https://pmpdilshan.github.io/">pmpdilshan.github.io</a>.</em></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>“Up to 25%”: How an RF Engineer Reads an AI-RAN Claim – Pathum Dilshan</title>
+<meta name="description" content="AI in the radio network is live. Here are five questions I ask before a headline number goes into a business case. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/reading-ai-ran-claims.html">
+<meta property="og:type" content="article"><meta property="og:title" content="“Up to 25%”: How an RF Engineer Reads an AI-RAN Claim"><meta property="og:description" content="AI in the radio network is live. Here are five questions I ask before a headline number goes into a business case">
+<meta property="og:url" content="https://pmpdilshan.github.io/reading-ai-ran-claims.html"><meta property="og:image" content="https://pmpdilshan.github.io/reading-ai-ran-claims-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "“Up to 25%”: How an RF Engineer Reads an AI-RAN Claim", "description": "AI in the radio network is live. Here are five questions I ask before a headline number goes into a business case", "image": "https://pmpdilshan.github.io/reading-ai-ran-claims-cover.png", "datePublished": "2026-12-19", "author": {"@type": "Person", "@id": "https://pmpdilshan.github.io/#person", "name": "Pathum Dilshan", "url": "https://pmpdilshan.github.io/"}, "mainEntityOfPage": "https://pmpdilshan.github.io/reading-ai-ran-claims.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:20px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}
+pre{background:rgba(127,127,127,.1);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>“Up to 25%”: How an RF Engineer Reads an AI-RAN Claim</h1><p class="sub">AI in the radio network is live. Here are five questions I ask before a headline number goes into a business case</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="reading-ai-ran-claims-cover.png" alt="“Up to 25%”: How an RF Engineer Reads an AI-RAN Claim"></figure>
+<p>On 11 December 2026, Ericsson announced that its AI RAN is "live and operational right now in commercial deployments". It says the software runs at more than 60,000 sites in commercial customer networks. The release lists gains including:</p>
+<ul>
+<li>Up to 25 percent higher downlink throughput</li>
+<li>Up to 15 percent improvement in spectral efficiency</li>
+<li>Up to 2x more high-traffic users supported through AI-managed beamforming</li>
+<li>90–95 percent coverage prediction accuracy</li>
+<li>Up to five times more accurate user positioning</li>
+</ul>
+<p>This is real progress, and it's not unique to one vendor. AI inside the RAN is moving from trials to software features you can switch on. NVIDIA's 2026 telecom survey found that <strong>autonomous networks</strong> were the top AI use case for return on investment (cited by 50% of respondents). It also found <strong>89%</strong> expect AI budgets to rise next year.</p>
+<p>So these numbers will land on a lot of desks. If you work in radio planning or optimization, someone will ask you: <em>"Can we get 25%?"</em></p>
+<p>Here is how I read a claim like this before it goes into a business case. None of it is cynicism. It's the same discipline we'd apply to any feature trial.</p>
+<h2>1. "Up to" is the top of a distribution, not the expected value</h2>
+<p>"Up to 25%" tells you the best observed outcome, not the typical one. The useful questions are: what was the <strong>median</strong> gain across sites, and what share of sites saw <strong>no</strong> gain?</p>
+<p>I learned this the hard way in a very different setting. Training reinforcement learning agents across five random seeds, one algorithm's average looked great. But it was being carried by one or two lucky runs. (<a href="https://medium.com/@pmpdilshan/i-built-three-reinforcement-learning-agents-the-improved-ones-lost-9be147431c34">I wrote that up here.</a>) Networks behave the same way. Gains are rarely uniform across clusters.</p>
+<h2>2. Which cells, at which load?</h2>
+<p>AI-managed beamforming and scheduling help most where there is something to optimise: <strong>busy cells with many users and spatial diversity</strong>. A lightly loaded rural cell has little contention to win back.</p>
+<p>Before estimating impact, split your network by busy-hour PRB utilisation and active users per cell. Apply any vendor gain only to the slice that resembles the trial.</p>
+<h2>3. Throughput gain vs. spectral efficiency: don't double count</h2>
+<p>"Higher downlink throughput" and "better spectral efficiency" are related, but they aren't additive. A throughput gain can come from better efficiency, from better scheduling of the same efficiency, or from a different traffic mix during the trial window.</p>
+<p>Ask which KPI definition was used: cell-level or user-level, busy hour or 24 hours, and averaged or percentile.</p>
+<h2>4. What was the baseline, and was there a control group?</h2>
+<p>The strongest feature trials have:</p>
+<ul>
+<li>a <strong>pre/post</strong> window long enough to cover weekly seasonality, and</li>
+<li>a <strong>control cluster</strong> with similar load where the feature stayed off, to absorb network-wide changes such as new handsets, traffic growth or parameter campaigns.</li>
+</ul>
+<p>Without a control group, a 10% improvement over two weeks can easily be a holiday traffic dip.</p>
+<h2>5. "Coverage prediction accuracy": accurate compared to what?</h2>
+<p>90–95% accuracy is a strong figure, but accuracy needs a definition. Is it the share of bins where predicted RSRP falls within ±X dB of measured? What bin size? Which test set: the same area the model learned from, or new sites?</p>
+<p>For planners, the most useful version is: <em>how does the AI prediction compare with our calibrated propagation model on the same drive-test data?</em> That's a test you can run yourself.</p>
+<h2>A simple way to turn a headline into a plan</h2>
+<ol>
+<li><strong>Segment</strong> your cells: high, medium and low load, plus urban and suburban.</li>
+<li><strong>Pilot</strong> in one high-load cluster, with a matched control cluster.</li>
+<li><strong>Measure</strong> user-level percentiles (10th, 50th, 90th throughput), not only cell averages.</li>
+<li><strong>Report</strong> the distribution: median gain, share of cells improved, share degraded.</li>
+<li><strong>Scale</strong> using the gain observed in <em>your</em> segments, not the headline.</li>
+</ol>
+<h2>The takeaway</h2>
+<p>AI-RAN is no longer a slide. It is software running on live sites, and that is exactly why the evaluation matters. The engineers who will be most valuable over the next few years aren't the ones who can recite a vendor's best number. They can run a clean pilot and tell leadership what the network <em>will</em> deliver.</p>
+<p><strong>Sources:</strong> Ericsson press release, "Ericsson AI RAN: live and delivering tangible benefits in multiple regions," 11 December 2026 (PR Newswire); NVIDIA, "State of AI in Telecommunications" survey blog, February 2026.</p>
+<hr><p><strong>Pathum Dilshan</strong> is a Network Planning &amp; Optimization Engineer at Mobitel and an MSc student in Data Science &amp; AI at the University of Moratuwa. He writes about radio planning, Python automation and applied ML. <a href="https://pmpdilshan.github.io/">More writing →</a></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>

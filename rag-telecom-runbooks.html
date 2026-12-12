@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building a RAG Assistant for Network Operations Runbooks – Pathum Dilshan</title>
+<meta name="description" content="A practical design: embeddings, a vector database and an LLM that answers from your own SOPs, with sources. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/rag-telecom-runbooks.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Building a RAG Assistant for Network Operations Runbooks"><meta property="og:description" content="A practical design: embeddings, a vector database and an LLM that answers from your own SOPs, with sources">
+<meta property="og:url" content="https://pmpdilshan.github.io/rag-telecom-runbooks.html"><meta property="og:image" content="https://pmpdilshan.github.io/rag-telecom-runbooks-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Building a RAG Assistant for Network Operations Runbooks", "description": "A practical design: embeddings, a vector database and an LLM that answers from your own SOPs, with sources", "image": "https://pmpdilshan.github.io/rag-telecom-runbooks-cover.png", "datePublished": "2026-12-13", "author": {"@type": "Person", "@id": "https://pmpdilshan.github.io/#person", "name": "Pathum Dilshan", "url": "https://pmpdilshan.github.io/"}, "mainEntityOfPage": "https://pmpdilshan.github.io/rag-telecom-runbooks.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:20px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}
+pre{background:rgba(127,127,127,.1);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>Building a RAG Assistant for Network Operations Runbooks</h1><p class="sub">A practical design: embeddings, a vector database and an LLM that answers from your own SOPs, with sources</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="rag-telecom-runbooks-cover.png" alt="Building a RAG Assistant for Network Operations Runbooks"></figure>
+<p>Every operations team has the same problem: the answer exists, but it's buried in a 40-page SOP, an old email thread or a runbook nobody has opened since it was written. At 2 a.m., during an outage, nobody wants to search a shared drive.</p>
+<p><strong>Retrieval-Augmented Generation (RAG)</strong> is a good fit for this. Instead of asking a large language model to "know" your network, you let it <strong>look up your own documents</strong> and answer from them, with sources. Here's a practical design I use for an operations knowledge assistant.</p>
+<h2>Why RAG, not a plain chatbot</h2>
+<p>A general LLM doesn't know your vendor commands, your escalation matrix or your change rules. Fine-tuning is expensive and goes out of date. RAG keeps the knowledge in documents you already maintain, so updating the assistant means updating a document.</p>
+<h2>The architecture</h2>
+<ol>
+<li><strong>Ingest:</strong> SOPs, runbooks, vendor guides, past incident reports (PDF, Word, wiki pages)</li>
+<li><strong>Chunk:</strong> split into sections of roughly 300–800 tokens, keeping headings with each chunk</li>
+<li><strong>Embed:</strong> turn each chunk into a vector with an embedding model</li>
+<li><strong>Store:</strong> save vectors plus metadata (document, section, version, date) in a vector database such as Chroma, FAISS or pgvector</li>
+<li><strong>Retrieve:</strong> embed the user's question and fetch the most similar chunks</li>
+<li><strong>Generate:</strong> send the question plus retrieved chunks to the LLM with strict instructions to answer <strong>only from the provided context</strong> and cite the sources</li>
+<li><strong>Serve:</strong> expose it through a small REST API (FastAPI) in Docker, with a chat front end</li>
+</ol>
+<p>LangChain or LlamaIndex can wire most of this together, but the steps are simple enough to build directly too.</p>
+<h2>Details that make or break it</h2>
+<p><strong>Chunking by structure.</strong> Splitting a runbook every 500 characters cuts commands in half. Split on headings and steps instead, and keep the heading path ("Alarm X → Checks → Step 3") in the chunk text.</p>
+<p><strong>Hybrid search.</strong> Operations questions are full of exact terms: alarm codes, cell IDs, command names. Pure vector search can miss them. Combining keyword search (BM25) with vector search, then re-ranking, works much better.</p>
+<p><strong>Metadata filters.</strong> Filter by vendor, technology or document version so a ZTE question doesn't get a Huawei procedure.</p>
+<p><strong>Always show sources.</strong> Every answer should link the exact section it came from. Engineers trust what they can check.</p>
+<p><strong>Say "I don't know".</strong> If retrieval finds nothing relevant above a similarity threshold, the assistant should say so instead of guessing.</p>
+<h2>Keep it safe</h2>
+<ul>
+<li><strong>Read-only first.</strong> The assistant explains procedures. It does not execute commands on live network elements.</li>
+<li><strong>Access control.</strong> Respect document permissions; not everyone should see every runbook.</li>
+<li><strong>No sensitive data leakage.</strong> Keep customer data and credentials out of the index, and prefer models and hosting that meet your organisation's data rules.</li>
+<li><strong>Human approval</strong> for anything that turns into an action, following normal change control.</li>
+</ul>
+<h2>How to measure it</h2>
+<p>Build a small test set: 50 real questions from engineers with the correct answer and source. Track:</p>
+<ul>
+<li><strong>Retrieval hit rate:</strong> is the right section in the top 5 results?</li>
+<li><strong>Answer accuracy and citation correctness</strong>, reviewed by an engineer</li>
+<li><strong>Time to answer</strong> compared with searching manually</li>
+</ul>
+<p>Improve chunking and retrieval first. Most RAG quality problems are retrieval problems, not model problems.</p>
+<h2>Takeaway</h2>
+<p>A RAG assistant won't run your network, but it can make your team's own knowledge available in seconds, with sources, at any hour. Start with one well-maintained set of runbooks, measure retrieval quality, and expand from there.</p>
+<hr><p><em>Pathum Dilshan is an Engineer – Network Planning &amp; Optimization at Mobitel, Sri Lanka, and an MSc Data Science &amp; AI student at the University of Moratuwa. He writes about telecom, data and AI. Connect on <a href="https://www.linkedin.com/in/pathum-dilshan/">LinkedIn</a> or visit <a href="https://pmpdilshan.github.io/">pmpdilshan.github.io</a>.</em></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>

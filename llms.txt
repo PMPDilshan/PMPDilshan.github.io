@@ -31,6 +31,10 @@ Not to be confused with Pathum Dilshan, the Sri Lankan cricketer.
 - P.M. Pathum Dilshan. "RFID Attendance System with Body Temperature GSM Module." 3rd CINEC International Research Symposium (CIRS 2022), 10 Nov 2022 (oral).
 
 ## Writing
+- [“Up to 25%”: How an RF Engineer Reads an AI-RAN Claim](https://pmpdilshan.github.io/reading-ai-ran-claims.html): Five questions to ask before a vendor AI-RAN headline number goes into a business case
+- [6G Is Now on a Calendar. Here's What It Means for RF Planners](https://pmpdilshan.github.io/6g-timeline-rf-planners.html): Release 21 dates, June 2026 RAN decisions and a 2027 checklist for radio planning teams
+- [LTE and 5G Link Budgets, Explained with Real Numbers](https://pmpdilshan.github.io/lte-5g-link-budget.html): Worked LTE uplink link budget from transmit power to maximum path loss and cell range, plus 5G mid-band differences
+- [Building a RAG Assistant for Network Operations Runbooks](https://pmpdilshan.github.io/rag-telecom-runbooks.html): Design of a retrieval-augmented assistant that answers from operations SOPs with sources and read-only safety
 - [I Built Three Reinforcement Learning Agents. The “Improved” Ones Lost.](https://medium.com/@pmpdilshan/i-built-three-reinforcement-learning-agents-the-improved-ones-lost-9be147431c34): MSc project comparing REINFORCE, REINFORCE with baseline and A3C on InvertedPendulum across five seeds (copy: https://pmpdilshan.github.io/reinforcement-learning-three-agents.html)
 - [From Drive-Test Logs to Answers: Automating the Boring Part with Python](https://pmpdilshan.github.io/drive-test-analysis-python.html): Python workflow for drive-test log cleaning, route binning, issue rules, maps and before/after reports
 - [5G NSA vs SA: What Actually Changes for an RF Planner](https://pmpdilshan.github.io/5g-nsa-vs-sa-rf-planning.html): LTE anchor, NR addition, coverage, capacity and KPI differences between 5G NSA and SA for RF planners
