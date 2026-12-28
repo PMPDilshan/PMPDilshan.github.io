@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5G KPI Anomaly Lab – Pathum Dilshan</title>
+<meta name="description" content="Interactive demo: static thresholds vs seasonal vs drift-aware anomaly detection on mobile network KPIs, with root-cause hints.">
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--ink:#1d2433;--muted:#5b6475;--line:#e3e6ec;--blue:#1f5fbf;--red:#d64545;--amber:#c98a00;--green:#1e8a5a;--grey:#8a93a3}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:#12223f;color:#fff;padding:28px 20px}
+  header .wrap{max-width:1100px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:26px}
+  header p{margin:0;color:#c9d3e6;max-width:780px}
+  main{max-width:1100px;margin:0 auto;padding:18px 20px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .controls{display:flex;flex-wrap:wrap;gap:18px;align-items:end}
+  .controls label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  select,input[type=number]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  input[type=range]{width:160px}
+  button{font:inherit;padding:7px 14px;border:0;border-radius:6px;background:var(--blue);color:#fff;cursor:pointer}
+  button.ghost{background:#eef2f8;color:var(--blue)}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  tr.best td{font-weight:700}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  canvas{width:100%;display:block;cursor:crosshair}
+  .legend{font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
+  .rc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .bar{height:12px;background:var(--blue);border-radius:3px}
+  .muted{color:var(--muted);font-size:13px}
+  h2{font-size:17px;margin:0 0 10px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef2f8;color:var(--blue);margin-left:6px}
+  footer{max-width:1100px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+  a{color:var(--blue)}
+  @media(max-width:760px){.rc{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>5G KPI Anomaly Lab</h1>
+  <p>Static alarm thresholds miss night-time faults and fire on busy-hour congestion. This demo compares three detectors on synthetic hourly KPIs from six cells over four weeks: a static threshold, a seasonal (hour-of-day) baseline, and a drift-aware baseline that adapts when traffic legitimately shifts. Click the chart to see which KPIs drove an alert.</p>
+</div></header>
+
+<main>
+  <div class="card controls">
+    <label>Cell<select id="cell"></select></label>
+    <label>Alert threshold k (robust z): <span id="kval">5</span><input id="k" type="range" min="3" max="8" step="0.5" value="5"></label>
+    <label><span><input id="drift" type="checkbox" checked> Traffic drift from day 15</span><span class="muted">(+30% load on 3 cells, not a fault)</span></label>
+    <label>Random seed<input id="seed" type="number" value="7" min="1" max="9999" style="width:90px"></label>
+    <button id="regen">Regenerate data</button>
+  </div>
+
+  <div class="card">
+    <h2>Detection quality on the test period (days 15–28, all cells)<span class="pill">point-level</span></h2>
+    <table id="scores"><thead><tr><th>Detector</th><th>Precision</th><th>Recall</th><th>F1</th><th>False alarms (hours)</th><th>Faults caught</th></tr></thead><tbody></tbody></table>
+    <p class="muted" id="verdict"></p>
+  </div>
+
+  <div class="card">
+    <h2 id="charttitle">Downlink throughput</h2>
+    <canvas id="c1" height="260"></canvas>
+    <canvas id="c2" height="150"></canvas>
+    <div class="legend">
+      <span><i class="sw" style="background:#f6c8c8"></i>Injected fault (ground truth)</span>
+      <span><i class="sw" style="background:#e9eef7"></i>Training period (days 1–14)</span>
+      <span><i class="sw" style="background:var(--grey)"></i>Static</span>
+      <span><i class="sw" style="background:var(--amber)"></i>Seasonal</span>
+      <span><i class="sw" style="background:var(--green)"></i>Drift-aware</span>
+    </div>
+  </div>
+
+  <div class="card rc">
+    <div>
+      <h2>Root-cause hint <span class="pill" id="rcwhen">click the chart</span></h2>
+      <div id="rcbars" class="muted">Pick an hour on the chart to rank which KPIs deviate most from that cell's normal for that hour of the week.</div>
+    </div>
+    <div>
+      <h2>How it works</h2>
+      <p class="muted"><b>Static:</b> alarm if throughput &lt; 40 Mbps or drop rate &gt; 1.2%. <b>Seasonal:</b> per cell, a median profile by hour of day (weekday and weekend) learned from the two training weeks, with a robust MAD scale on log KPIs; alarm if the robust z-score passes k. <b>Drift-aware:</b> the same seasonal shape, plus a level per hour of day that keeps updating (EWMA over hours that were not flagged), so a lasting traffic shift is absorbed instead of alarmed. Root-cause hints rank KPIs by robust z-score and apply simple RF rules (high PRB load with low throughput suggests congestion; low throughput and high drops at normal load suggest a radio or hardware fault).</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Built by <a href="https://www.linkedin.com/in/pathum-dilshan">Pathum Dilshan</a>, RF planning &amp; optimisation engineer and MSc (Data Science &amp; AI) researcher on drift-aware anomaly detection. Synthetic data only. Code: <a href="https://github.com/PMPDilshan/telecom-network-ai-toolkit">telecom-network-ai-toolkit</a>.
+</footer>
+
+<script>
+(function(){
+const DAYS=28,T=DAYS*24,TRAIN=14*24,NCELL=6;
+let rng, data, results, state={cell:0,k:5,drift:true,seed:7,pick:null};
+
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function randn(){let u=0,v=0;while(!u)u=rng();while(!v)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function median(a){const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}
+
+function load(t){const hod=t%24,dow=Math.floor(t/24)%7;
+  let l=0.18+0.75*Math.exp(-((hod-20)**2)/14)+0.35*Math.exp(-((hod-11)**2)/9);
+  if(hod<5)l*=0.55; if(dow>=5)l*=0.85; return l;}
+
+function generate(){
+  rng=mulberry(state.seed);
+  const cells=[];
+  for(let c=0;c<NCELL;c++){
+    const scale=0.75+0.35*rng(), cap=110+30*rng();
+    const driftCell=state.drift&&(c%2===0);
+    const thr=[],drop=[],prb=[],label=new Array(T).fill(0),kind=new Array(T).fill('');
+    for(let t=0;t<T;t++){
+      let L=load(t)*scale; if(driftCell&&t>=TRAIN)L*=1.30;
+      let u=Math.min(97,12+75*L+3*randn());
+      prb.push(u);
+      thr.push(Math.max(2,cap*(1-0.72*u/100)+4*randn()));
+      drop.push(Math.max(0.02,0.25+0.9*Math.pow(u/100,3)+0.06*randn()));
+    }
+    // inject faults in the test period
+    const nf=2+Math.floor(rng()*2);
+    for(let f=0;f<nf;f++){
+      const type=Math.floor(rng()*3), start=TRAIN+24+Math.floor(rng()*(T-TRAIN-60));
+      if(type===0){ // sudden radio/hardware fault
+        const len=3+Math.floor(rng()*5);
+        for(let t=start;t<start+len;t++){thr[t]*=0.45;drop[t]+=0.9+0.3*rng();label[t]=1;kind[t]='Sudden fault';}
+      }else if(type===1){ // gradual degradation (e.g. interference build-up)
+        const len=30;
+        for(let i=0;i<len;i++){const t=start+i,s=Math.min(1,i/14);thr[t]*=1-0.4*s;drop[t]+=0.45*s;if(s>0.35){label[t]=1;kind[t]='Gradual degradation';}}
+      }else{ // night-time fault: absolute values look fine, abnormal for 2-5 AM
+        const day=Math.floor(start/24), t0=day*24+1, len=4;
+        for(let t=t0;t<t0+len;t++){thr[t]*=0.62;drop[t]+=0.35;label[t]=1;kind[t]='Night-time fault';}
+      }
+    }
+    cells.push({thr,drop,prb,label,kind,driftCell});
+  }
+  return cells;
+}
+
+function key(t){const dow=Math.floor(t/24)%7;return t%24+(dow>=5?24:0);} // hour of day x weekday/weekend
+function baselines(x){ // robust profile from the training weeks, in log space
+  const lx=x.map(v=>Math.log(v)),med=[];
+  for(let k=0;k<48;k++){const v=[];for(let t=0;t<TRAIN;t++)if(key(t)===k)v.push(lx[t]);med.push(median(v));}
+  const res=[];for(let t=0;t<TRAIN;t++)res.push(Math.abs(lx[t]-med[key(t)]));
+  return {lx,med,sc:1.4826*median(res)+1e-6};
+}
+
+function detect(cell,k){
+  const bT=baselines(cell.thr),bD=baselines(cell.drop),bP=baselines(cell.prb);
+  const st=[],se=[],da=[],zT=[],zD=[],zP=[];
+  const lvT=new Array(24).fill(0),lvD=new Array(24).fill(0),a=0.25; // one level per hour of day, updated daily
+  for(let t=0;t<T;t++){
+    const kk=key(t),hod=t%24;
+    st.push(cell.thr[t]<40||cell.drop[t]>1.2?1:0);
+    const rT=bT.lx[t]-bT.med[kk],rD=bD.lx[t]-bD.med[kk];
+    const z1=rT/bT.sc,z2=rD/bD.sc;
+    zT.push(z1);zD.push(z2);zP.push((bP.lx[t]-bP.med[kk])/bP.sc);
+    se.push(t>=TRAIN&&(z1<-k||z2>k)?1:0);
+    const y1=(rT-lvT[hod])/bT.sc,y2=(rD-lvD[hod])/bD.sc;
+    const flag=t>=TRAIN&&(y1<-k||y2>k);
+    da.push(flag?1:0);
+    if(t>=TRAIN&&!flag){lvT[hod]+=a*(rT-lvT[hod]);lvD[hod]+=a*(rD-lvD[hod]);}
+    else if(t>=TRAIN&&flag&&Math.abs(y1)<2*k&&Math.abs(y2)<2*k){lvT[hod]+=0.05*(rT-lvT[hod]);lvD[hod]+=0.05*(rD-lvD[hod]);} // slow creep so a lasting shift is eventually learned
+  }
+  return {st,se,da,zT,zD,zP};
+}
+
+function score(){
+  const names=[['Static threshold','st'],['Seasonal baseline','se'],['Drift-aware baseline','da']];
+  const out=names.map(([n,key])=>{let tp=0,fp=0,fn=0,ev=0,evHit=0;
+    data.forEach((c,i)=>{const d=results[i][key];
+      for(let t=TRAIN;t<T;t++){if(d[t]&&c.label[t])tp++;else if(d[t])fp++;else if(c.label[t])fn++;}
+      // event-level: contiguous labelled runs
+      for(let t=TRAIN;t<T;t++){if(c.label[t]&&!c.label[t-1]){ev++;let hit=0;for(let u=t;u<T&&c.label[u];u++)if(d[u])hit=1;evHit+=hit;}}
+    });
+    const p=tp+fp?tp/(tp+fp):0,r=tp+fn?tp/(tp+fn):0,f=p+r?2*p*r/(p+r):0;
+    return {n,key,p,r,f,fp,ev,evHit};});
+  const best=out.reduce((a,b)=>b.f>a.f?b:a);
+  const tb=document.querySelector('#scores tbody');tb.innerHTML='';
+  const col={st:'var(--grey)',se:'var(--amber)',da:'var(--green)'};
+  out.forEach(o=>{const tr=document.createElement('tr');if(o===best)tr.className='best';
+    tr.innerHTML=`<td><i class="sw" style="background:${col[o.key]}"></i>${o.n}</td><td>${(o.p*100).toFixed(0)}%</td><td>${(o.r*100).toFixed(0)}%</td><td>${o.f.toFixed(2)}</td><td>${o.fp}</td><td>${o.evHit} / ${o.ev}</td>`;tb.appendChild(tr);});
+  const s=out[0],se=out[1],d=out[2];
+  document.getElementById('verdict').textContent=`Static thresholds raise few false alarms (${s.fp} h) but catch only ${s.evHit} of ${s.ev} faults, missing night-time and gradual ones. The fixed seasonal baseline catches ${se.evHit} of ${se.ev} but raises ${se.fp} false-alarm hours`+(state.drift?' once traffic grows':'')+`. The drift-aware baseline catches ${d.evHit} of ${d.ev} with ${d.fp} false-alarm hours (F1 ${d.f.toFixed(2)}).`+(state.drift?' Turn drift off to see the two seasonal detectors converge.':'');
+}
+
+function draw(cv,series,opts){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=+cv.getAttribute('height');
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const L=48,R=10,Tp=10,B=opts.rows?54:24,pw=W-L-R,ph=H-Tp-B;
+  const ymax=Math.max(...series)*1.08,ymin=0;
+  const X=t=>L+t/(T-1)*pw,Y=v=>Tp+ph-(v-ymin)/(ymax-ymin)*ph;
+  g.fillStyle='#e9eef7';g.fillRect(L,Tp,X(TRAIN)-L,ph);
+  const c=data[state.cell];g.fillStyle='#f6c8c8';
+  for(let t=0;t<T;t++)if(c.label[t])g.fillRect(X(t)-pw/T/2,Tp,Math.max(1.5,pw/T),ph);
+  g.strokeStyle='#e3e6ec';g.fillStyle='#5b6475';g.font='11px sans-serif';g.lineWidth=1;
+  for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4,y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.fillText(v.toFixed(opts.dec),4,y+4);}
+  for(const d of[0,7,14,21,27]){const x=X(d*24);g.fillText('day '+(d+1),Math.min(x-14,L+pw-40),Tp+ph+13);}
+  g.strokeStyle='#1f5fbf';g.lineWidth=1.1;g.beginPath();series.forEach((v,t)=>t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v)));g.stroke();
+  if(opts.rows){const r=results[state.cell],rows=[['st','#8a93a3'],['se','#c98a00'],['da','#1e8a5a']];
+    const nm={st:'Static',se:'Seasonal',da:'Drift'};rows.forEach(([k,col],i)=>{g.fillStyle=col;const y=Tp+ph+20+i*11;g.font='10px sans-serif';g.fillText(nm[k],2,y+7);for(let t=0;t<T;t++)if(r[k][t])g.fillRect(X(t)-1,y,2.2,8);});}
+  if(state.pick!=null){g.strokeStyle='#d64545';g.lineWidth=1.5;g.beginPath();g.moveTo(X(state.pick),Tp);g.lineTo(X(state.pick),Tp+ph);g.stroke();}
+  g.fillStyle='#1d2433';g.font='12px sans-serif';g.fillText(opts.title,L+6,Tp+14);
+  cv.onclick=e=>{const rect=cv.getBoundingClientRect(),t=Math.round((e.clientX-rect.left-L)/pw*(T-1));if(t>=0&&t<T){state.pick=t;render();rootCause();}};
+}
+
+function rootCause(){
+  const t=state.pick,c=data[state.cell],r=results[state.cell];
+  const day=Math.floor(t/24)+1,hod=t%24;
+  document.getElementById('rcwhen').textContent=`Cell ${state.cell+1}, day ${day}, ${String(hod).padStart(2,'0')}:00`;
+  const items=[['DL throughput (low)',-r.zT[t],c.thr[t].toFixed(0)+' Mbps'],['Drop rate (high)',r.zD[t],c.drop[t].toFixed(2)+' %'],['PRB utilisation (high)',r.zP[t],c.prb[t].toFixed(0)+' %']].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  const mx=Math.max(1,...items.map(i=>Math.abs(i[1])));
+  let hint;
+  const zT=-r.zT[t],zD=r.zD[t],zP=r.zP[t];
+  if(zT<state.k&&zD<state.k)hint='No strong deviation for this hour of the week: looks normal.';
+  else if(zP>2.5)hint='Throughput is down while PRB load is unusually high: likely congestion or a traffic shift. Check capacity, carrier balancing and neighbour load.';
+  else hint='Throughput and/or drops deviate while load is normal: likely a radio or hardware issue (alarm check, VSWR, interference, transmission). Raise an RCA ticket.';
+  const truth=c.label[t]?`Ground truth: ${c.kind[t]}.`:(c.driftCell&&t>=TRAIN?'Ground truth: normal hour on a cell with a legitimate traffic increase.':'Ground truth: normal hour.');
+  document.getElementById('rcbars').innerHTML=items.map(([n,z,v])=>`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${n}</span><span>${v} · z=${z.toFixed(1)}</span></div><div class="bar" style="width:${Math.max(2,Math.abs(z)/mx*100)}%;background:${Math.abs(z)>=state.k?'var(--red)':'var(--blue)'}"></div></div>`).join('')+`<p style="font-size:14px;margin:10px 0 4px">${hint}</p><p class="muted">${truth}</p>`;
+}
+
+function render(){
+  const c=data[state.cell];
+  document.getElementById('charttitle').textContent=`Cell ${state.cell+1}${c.driftCell?' (traffic +30% from day 15)':''}`;
+  draw(document.getElementById('c1'),c.thr,{title:'Downlink throughput (Mbps) with alerts per detector',dec:0,rows:true});
+  draw(document.getElementById('c2'),c.drop,{title:'Drop rate (%)',dec:2,rows:false});
+}
+
+function run(){
+  data=generate();results=data.map(c=>detect(c,state.k));
+  const sel=document.getElementById('cell');sel.innerHTML=data.map((c,i)=>`<option value="${i}">Cell ${i+1}${c.driftCell?' (drift)':''}</option>`).join('');sel.value=state.cell;
+  score();render();if(state.pick!=null)rootCause();
+}
+document.getElementById('cell').onchange=e=>{state.cell=+e.target.value;state.pick=null;document.getElementById('rcwhen').textContent='click the chart';render();};
+document.getElementById('k').oninput=e=>{state.k=+e.target.value;document.getElementById('kval').textContent=state.k;results=data.map(c=>detect(c,state.k));score();render();if(state.pick!=null)rootCause();};
+document.getElementById('drift').onchange=e=>{state.drift=e.target.checked;run();};
+document.getElementById('regen').onclick=()=>{state.seed=+document.getElementById('seed').value||1;state.pick=null;run();};
+window.addEventListener('resize',render);
+run();
+})();
+</script>
+</body>
+</html>
