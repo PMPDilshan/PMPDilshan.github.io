@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning for Failure: Routing Support Tickets with ML When the AI Can Fail – Pathum Dilshan</title>
+<meta name="description" content="How I built FaultDesk, an AWS prototype that keeps routing broadband tickets correctly even when the generative AI service goes down. By Pathum Dilshan, RF & Network Planning Engineer and MSc Data Science & AI student.">
+<meta name="author" content="Pathum Dilshan"><link rel="canonical" href="https://pmpdilshan.github.io/faultdesk-planning-for-failure.html">
+<meta property="og:type" content="article"><meta property="og:title" content="Planning for Failure: Routing Support Tickets with ML When the AI Can Fail"><meta property="og:description" content="How I built FaultDesk, an AWS prototype that keeps routing broadband tickets correctly even when the generative AI service goes down">
+<meta property="og:url" content="https://pmpdilshan.github.io/faultdesk-planning-for-failure.html"><meta property="og:image" content="https://pmpdilshan.github.io/faultdesk-planning-for-failure-cover.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Planning for Failure: Routing Support Tickets with ML When the AI Can Fail", "description": "How I built FaultDesk, an AWS prototype that keeps routing broadband tickets correctly even when the generative AI service goes down", "image": "https://pmpdilshan.github.io/faultdesk-planning-for-failure-cover.png", "datePublished": "2026-12-31", "author": {"@type": "Person", "@id": "https://pmpdilshan.github.io/#person", "name": "Pathum Dilshan", "url": "https://pmpdilshan.github.io/"}, "mainEntityOfPage": "https://pmpdilshan.github.io/faultdesk-planning-for-failure.html"}</script>
+<style>:root{--bg:#fafaf9;--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--accent:#0f5f8f}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f5f5f4;--muted:#a8a29e;--line:#2e2e2e;--accent:#6cb6e6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}h1,h2,h3,nav,.meta,figcaption,footer{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:2.2rem;line-height:1.15;margin:12px 0 8px}h2{font-size:1.4rem;margin-top:40px}h3{font-size:1.15rem;margin-top:28px}
+.sub{font-size:1.2rem;color:var(--muted);margin:0 0 12px}.meta{color:var(--muted);font-size:.9rem}a{color:var(--accent)}
+img{max-width:100%;border-radius:8px;display:block}figure{margin:28px 0}figcaption{color:var(--muted);font-size:.85rem;margin-top:8px}
+nav a{font-weight:600;text-decoration:none}footer{margin-top:40px;color:var(--muted);font-size:.9rem}table{border-collapse:collapse;width:100%;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:20px 0}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}
+pre{background:rgba(127,127,127,.1);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+</style></head>
+<body><main><nav><a href="https://pmpdilshan.github.io/">← Pathum Dilshan</a></nav><article>
+<h1>Planning for Failure: Routing Support Tickets with ML When the AI Can Fail</h1><p class="sub">How I built FaultDesk, an AWS prototype that keeps routing broadband tickets correctly even when the generative AI service goes down</p>
+<p class="meta">By <a href="https://pmpdilshan.github.io/" rel="author">Pathum Dilshan</a></p>
+<figure><img src="faultdesk-planning-for-failure-cover.png" alt="Planning for Failure: Routing Support Tickets with ML When the AI Can Fail"></figure>
+<p>A broadband provider gets a steady stream of support tickets: billing questions, line faults, broken routers, and the occasional hacked account. Most of the time, a ticket that lands in the wrong queue just means a slower reply. But when a <strong>hacked-account ticket goes to the wrong team, the attacker gets more time</strong>.</p>
+<p>For my MSc in Data Science and AI at the University of Moratuwa, I built <strong>FaultDesk</strong>, a prototype that does two jobs:</p>
+<ol>
+<li><strong>Choose the right team</strong> for every ticket: billing, line fault, router hardware or security.</li>
+<li><strong>Prepare a short handover note</strong> for the engineer who picks it up.</li>
+</ol>
+<p>The interesting part was not the model. It was planning for everything that could go wrong.</p>
+<h2>The design rule: the model routes, the LLM writes</h2>
+<p>FaultDesk uses two kinds of AI, and they have very different powers.</p>
+<ul>
+<li>A <strong>custom ML model on Amazon SageMaker</strong> selects the team. Tickets the model is not confident about go to a person.</li>
+<li><strong>Amazon Nova Lite on Amazon Bedrock</strong> writes the engineer's handover note.</li>
+</ul>
+<p>The foundation model <strong>can never change the team</strong>. Generated text never controls where a ticket goes. If the LLM misbehaves, the worst outcome is a weak note, not a misrouted security incident.</p>
+<h2>How a ticket flows</h2>
+<ol>
+<li>A ticket arrives through an API that only accepts <strong>signed AWS requests</strong>.</li>
+<li>A <strong>Lambda function masks</strong> emails, phone numbers, national ID numbers and card numbers.</li>
+<li>The <strong>SageMaker model</strong> selects the team. Low-confidence tickets go to a person.</li>
+<li>A <strong>Bedrock guardrail</strong> masks names and addresses and <strong>blocks prompt attacks</strong>.</li>
+<li><strong>Amazon Nova Lite</strong> writes the handover note.</li>
+<li>The note is <strong>checked</strong> for format, links, personal data and unsafe requests. If anything fails, a <strong>fixed template</strong> is used instead.</li>
+</ol>
+<figure><img src="faultdesk-architecture.png" alt="FaultDesk architecture: train and register, approve and deploy, process a ticket"></figure>
+<h2>Failure 1: a weak model</h2>
+<p>A model should not reach production just because training finished. FaultDesk has an automated pipeline (build, train, evaluate, quality gate, register) with a <strong>release gate</strong>:</p>
+<ul>
+<li><strong>Macro F1 of at least 0.70</strong></li>
+<li><strong>Security recall of at least 0.80</strong>, the stricter limit, because a missed account takeover does the most harm</li>
+</ul>
+<p>My first model scored 0.68 and 0.60. The gate rejected it, so I improved the data and features and kept the limits. I also trained a model on <strong>shuffled labels</strong> as a sanity check; the gate rejected it on AWS too.</p>
+<p>A model that passes is registered as <strong>pending</strong>. A person reads its evaluation report and <strong>approves it</strong> before it can be deployed. Deployment runs in a <strong>separate GitHub Actions workflow with its own AWS role</strong>, refuses unapproved versions, and checks that the correct version is answering. <strong>Rollback</strong> means redeploying an earlier approved version. GitHub Actions signs in to AWS with <strong>OIDC</strong>, so no AWS keys are stored, and the infrastructure is defined in <strong>CloudFormation</strong>.</p>
+<h2>Failure 2: personal data and prompt attacks</h2>
+<p>Support tickets are full of personal data, and some customers (or attackers) will try to talk the model into doing something it shouldn't. So FaultDesk masks first and lets the model speak second:</p>
+<ul>
+<li>Lambda masks the structured identifiers before anything else sees them.</li>
+<li>The Bedrock guardrail masks names and addresses and blocks prompt attacks. In testing, <strong>a prompt attack was blocked</strong>.</li>
+<li>The output must pass checks for format, links, personal data and requests for credentials.</li>
+</ul>
+<h2>Failure 3: the generative AI service goes down</h2>
+<p>This was the test I cared about most. If Bedrock returns an error, times out or blocks a request, FaultDesk returns a <strong>fixed template note with a human review flag</strong>, and the ticket <strong>keeps its queue</strong>. In the Bedrock failure test, <strong>the ticket was still routed correctly</strong>.</p>
+<p>The routing never depends on the part of the system most likely to fail.</p>
+<h2>What I measured</h2>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Macro F1 on 80 held-out tickets</td>
+<td>0.95</td>
+</tr>
+<tr>
+<td>Security recall on the same test</td>
+<td>1.00 (20 of 20)</td>
+</tr>
+<tr>
+<td>Model trained on shuffled labels</td>
+<td>Rejected by the gate on AWS</td>
+</tr>
+<tr>
+<td>Unapproved model</td>
+<td>Deployment blocked</td>
+</tr>
+<tr>
+<td>Prompt attack test</td>
+<td>Blocked by the guardrail</td>
+</tr>
+<tr>
+<td>Bedrock failure test</td>
+<td>Ticket still routed correctly</td>
+</tr>
+<tr>
+<td>Automated tests</td>
+<td>43 passing</td>
+</tr>
+</tbody>
+</table>
+<p><strong>An honest limit:</strong> the data is 320 synthetic English tickets, so these scores show that the process works, not real-world accuracy.</p>
+<h2>What I'd take into real work</h2>
+<p>Coming from telecom network operations, the lesson felt familiar: the systems that hold up are the ones designed around what breaks. For ML and LLM systems that means:</p>
+<ul>
+<li>Put a <strong>release gate</strong> in front of every model, with the strictest limit on the most costly mistake.</li>
+<li>Keep a <strong>human approval</strong> step and a <strong>one-command rollback</strong>.</li>
+<li>Never let <strong>generated text</strong> make the decisions that matter.</li>
+<li>Always have a <strong>boring fallback</strong> that works when the clever part doesn't.</li>
+</ul>
+<h2>Status and credits</h2>
+<p>FaultDesk is a <strong>prototype</strong>. It was deployed and tested on AWS in December 2026, then shut down to avoid cost, so there is no live demo.</p>
+<p>It builds on two MIT-licensed workshop repositories by <strong>Ravindu Fernando</strong> (<a href="https://github.com/rav94/sagemaker-ai-signal-to-action-workshop">sagemaker-ai-signal-to-action-workshop</a> and <a href="https://github.com/rav94/ai-signal-insight-action-workshop">ai-signal-insight-action-workshop</a>). It was developed with substantial help from <strong>Claude</strong> (Anthropic) for code, tests, data and documentation.</p>
+<p><strong>Code:</strong> <a href="https://github.com/PMPDilshan/faultdesk">github.com/PMPDilshan/faultdesk</a></p>
+<p><strong>Stack:</strong> Python, scikit-learn, Amazon SageMaker (Pipelines, Model Registry, endpoints), Amazon Bedrock (Nova Lite, Guardrails), AWS Lambda, API Gateway, S3, ECR, IAM, CloudFormation, CloudWatch, Docker, GitHub Actions, pytest</p>
+<hr />
+<p><em>I'm Pathum Dilshan, a network planning and optimization engineer working on telecom data and AI, and an MSc Data Science &amp; AI student at the University of Moratuwa. More at <a href="https://pmpdilshan.github.io/">pmpdilshan.github.io</a>.</em></p>
+</article><footer>© 2026 Pathum Dilshan · Colombo, Sri Lanka</footer></main></body></html>
